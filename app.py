@@ -153,12 +153,52 @@ def create():
     return redirect('/gestao/'+id)
 
 
+@app.post('/gestao/<id>/cancelar')
+def cancel(id):
+    with transaction() as run:
+        if owned(id)['state'] != 'published':
+            abort(409)
+        run("UPDATE events SET state='cancelled' WHERE id=?", (id,))
+        run("""UPDATE tickets SET status=CASE status WHEN 'pending' THEN 'cancelled'
+               ELSE 'refunded' END WHERE eventId=? AND status IN ('pending','confirmed')""",(id,))
+    return redirect('/gestao/'+id)
+
+
+@app.post('/gestao/<id>/entrada')
+def checkin(id):
+    from flask import flash
+    with transaction() as run:
+        e = owned(id)
+        code = request.form['code'].strip().upper()
+        t = run("SELECT * FROM tickets WHERE eventId=? AND code=?", (id,code)).fetchone()
+        if not t:
+            msg = 'Ingresso inválido para este evento'
+        elif e['state']=='cancelled':
+            msg = 'Evento cancelado'
+        elif t['status']!='confirmed':
+            msg = 'Ingresso não confirmado'
+        elif t['checkedIn']:
+            msg = 'Ingresso já utilizado'
+        else:
+            run("UPDATE tickets SET checkedIn=1 WHERE id=?", (t['id'],))
+            msg = 'Entrada liberada'
+    flash(msg, id)
+    return redirect('/gestao/'+id)
+
+
 @app.route('/gestao/<id>',methods=['GET','POST'])
 def event_page(id):
     if request.method=='GET':
         with g.db:
             g.db.execute("BEGIN")
-            return view('event.html', e=owned(id))
+            e = owned(id)
+            stats = g.db.execute("""SELECT count(*) FILTER(WHERE status='confirmed') confirmed,
+                     count(*) FILTER(WHERE status='pending') pending,
+                     count(*) FILTER(WHERE status='confirmed' AND checkedIn) used,
+                     coalesce(sum(paid) FILTER(WHERE status='confirmed'),0) revenue,
+                     count(*) FILTER(WHERE status='refunded') refunded
+                     FROM tickets WHERE eventId=?""",(id,)).fetchone()
+            return view('event.html', e=e, stats=stats)
     with transaction() as run:
         e = owned(id)
         if e['state']=='cancelled':
