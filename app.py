@@ -212,3 +212,42 @@ def tickets():
                             WHERE account=? ORDER BY t.rowid DESC""",(require('buyer'),))
     return view('tickets.html', items=items, labels=dict(pending='pendente',confirmed='confirmado',
                 declined='recusado',cancelled='cancelado',refunded='estornado'))
+
+from flask import Blueprint, jsonify
+
+partner = Blueprint('partner', __name__, url_prefix='/api/partner')
+
+
+@partner.before_request
+def authorize():
+    if request.headers.get('X-Api-Key') != 'parceiro-local-08':
+        return {'error':'unauthorized'}, 401
+
+
+@partner.get('/events')
+def catalog():
+    keys = ('id','name','startsAt','priceCents','availableSeats')
+    return jsonify([{key:e[key] for key in keys} for e in published()])
+
+
+@partner.post('/events/<id>/purchases')
+def external_sale(id):
+    data = request.get_json(silent=True)
+    if not isinstance(data,dict) or not valid_email(data.get('buyerEmail')):
+        return {'error':'invalid_request'},422
+    ticket, error = reserve(id,data['buyerEmail'],data.get('cardNumber'))
+    if error:
+        return {'error':error}, {'invalid_request':422,'event_not_available':404,'sold_out':409}[error]
+    return ticket,202
+
+
+@partner.get('/tickets/<id>')
+def lookup(id):
+    item = g.db.execute("SELECT id AS ticketId,code,eventId,status,checkedIn FROM tickets WHERE id=?",
+                        (id,)).fetchone()
+    if not item:
+        return {'error':'ticket_not_found'},404
+    return dict(item) | {'checkedIn':bool(item['checkedIn'])}
+
+
+app.register_blueprint(partner)
