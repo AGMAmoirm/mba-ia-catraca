@@ -1,0 +1,3 @@
+<h2>Painel</h2>
+{% for title,value in [('Confirmados',stats.confirmed),('Pendentes',stats.pending),('Check-ins',stats.used),('Vagas disponíveis',e.availableSeats),('Receita',stats.revenue|reais),('Estornados',stats.refunded)] %}
+<p>{{title}} <strong>{{value}}</strong></p>{% endfor %}
