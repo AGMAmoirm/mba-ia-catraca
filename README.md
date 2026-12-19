@@ -1,4 +1,13 @@
 # Catraca
+
+Gestão de eventos com bilheteria web, API para parceiros e controle de entrada. Projeto do desafio técnico 04.08 do MBA.
+
+[Relatório final](docs/avaliacao-final.md) · [Vitrine](docs/vitrine.png) · [Painel após o check-in](docs/painel.png)
+
+As capturas do Edge mostram o ensaio em clone limpo. No primeiro evento, duas compras a R$ 100,00 e uma a R$ 150,00 somam R$ 350,00, mesmo após mudar o preço.
+
+![Painel do organizador com três confirmações e um check-in](docs/painel.png)
+
 ## Como rodar
 Com Node LTS e Docker Compose v2 na raiz, execute `node run.mjs up`. Teste com `node run.mjs gates` e encerre com `node run.mjs down`. O volume local persiste entre execuções.
 ## Endereços
