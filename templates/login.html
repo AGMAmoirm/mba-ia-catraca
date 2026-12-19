@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% block body %}
+<form class="card small" method="post"><h1>{{'Criar conta' if register else 'Entrar'}}</h1>
+{% if register %}<label>Nome<input name="name" required></label>{% endif %}
+<label>E-mail<input type="email" name="email" required></label>
+<label>Senha<input name="password" type="password" required></label>
+<button>{{'Cadastrar' if register else 'Entrar'}}</button></form>{% endblock %}

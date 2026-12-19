@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catraca · Eventos</title><link rel="stylesheet" href="/static/style.css">
+<header><a class="brand" href="/">◈ catraca</a><a href="/">Vitrine</a>
+{% if g.user %}
+{% if g.user.role=='org' %}<a href="/gestao">Gestão</a>{% else %}<a href="/ingressos">Meus ingressos</a>{% endif %}
+<form method="post" action="/sair"><button>Sair</button></form>
+{% else %}<a href="/entrar">Entrar</a><a class="btn" href="/conta">Criar conta</a>{% endif %}</header>
+<main>{% if error %}<p role="alert">{{error}}</p>{% endif %}{% block body %}{% endblock %}</main></html>

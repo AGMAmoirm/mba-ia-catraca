@@ -1,0 +1,19 @@
+name: mba-04-08-catraca
+services:
+  web:
+    build: .
+    volumes: [data:/data]
+    environment:
+      DB: /data/catraca.db
+    ports: ["127.0.0.1:${PORT:-8408}:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
+      interval: 2s
+      retries: 20
+volumes:
+  data:
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${SUBNET:-10.208.48.0/24}

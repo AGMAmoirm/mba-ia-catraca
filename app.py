@@ -1,0 +1,108 @@
+import os
+import re
+import secrets
+import sqlite3
+from contextlib import contextmanager
+from flask import Flask, abort, g, redirect, render_template as view, request, session
+from werkzeug.security import check_password_hash, generate_password_hash
+
+app = Flask(__name__)
+app.config.update(SESSION_COOKIE_SAMESITE="Lax")
+
+
+def connect():
+    db = sqlite3.connect(os.environ["DB"], timeout=15, isolation_level=None)
+    db.row_factory = sqlite3.Row
+    db.execute("PRAGMA foreign_keys=ON")
+    return db
+
+
+@contextmanager
+def transaction():
+    with g.db:
+        g.db.execute("BEGIN IMMEDIATE")
+        yield g.db.execute
+
+
+def seed():
+    db = connect()
+    with open("schema.sql", encoding="utf8") as schema:
+        db.executescript(schema.read())
+    db.execute("INSERT OR IGNORE INTO config VALUES (1,?)", (secrets.token_hex(32),))
+    app.secret_key = db.execute("SELECT secret FROM config").fetchone()[0]
+    for prefix, role in [('a','org'), ('b','org'), ('p','buyer')]:
+        email = prefix + '@example.com'
+        if not db.execute("SELECT 1 FROM users WHERE email=?", (email,)).fetchone():
+            db.execute("INSERT OR IGNORE INTO users VALUES (?,?,?,?)",
+                       (email, prefix.upper(), generate_password_hash("Catraca!08"), role))
+    db.close()
+
+
+seed()
+
+
+@app.before_request
+def start():
+    g.db = connect()
+    g.user = g.db.execute("SELECT * FROM users WHERE email=?", (session.get("email"),)).fetchone()
+    if request.method == 'POST' and not request.path.startswith('/api/'):
+        if request.headers.get("Sec-Fetch-Site") == "cross-site":
+            abort(403)
+
+
+@app.teardown_request
+def close(error):
+    if 'db' in g:
+        g.db.close()
+
+
+def require(role):
+    if not g.user or g.user['role'] != role:
+        abort(403)
+    return g.user["email"]
+
+
+def valid_email(email):
+    return isinstance(email, str) and re.fullmatch(r"[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+", email)
+
+
+@app.route('/conta', methods=['GET','POST'])
+@app.route('/entrar', methods=['GET','POST'])
+def login():
+    register = request.path == '/conta'
+    if request.method == 'GET':
+        return view('login.html', register=register)
+    data = request.form
+    email, password = data['email'].strip().lower(), data['password']
+    if register:
+        name = data['name'].strip()
+        if not name or not password or not valid_email(email):
+            abort(422)
+        try:
+            g.db.execute("INSERT INTO users VALUES (?,?,?,'buyer')",
+                         (email, name, generate_password_hash(password)))
+        except sqlite3.IntegrityError:
+            return view('login.html', register=True, error='E-mail já cadastrado'), 409
+    user = g.db.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
+    if not user or not check_password_hash(user['password'], password):
+        return view('login.html', error='Confira seu e-mail e sua senha'), 401
+    session.clear()
+    session['email'] = email
+    return redirect('/gestao' if user['role']=='org' else '/')
+
+
+@app.post('/sair')
+def logout():
+    session.clear()
+    return redirect('/')
+
+
+@app.get('/')
+def home():
+    return view('home.html')
+
+
+@app.get('/gestao')
+def manage():
+    require('org')
+    return view('home.html')
