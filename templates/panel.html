@@ -1,0 +1,10 @@
+<h2>Painel</h2>
+{% for title,value in [('Confirmados',stats.confirmed),('Pendentes',stats.pending),('Check-ins',stats.used),('Vagas disponíveis',e.availableSeats),('Receita',stats.revenue|reais),('Estornados',stats.refunded)] %}
+<p>{{title}} <strong>{{value}}</strong></p>{% endfor %}
+{% if e.state=='published' %}
+{% for msg in get_flashed_messages(category_filter=[e.id]) %}<p role="alert">{{msg}}</p>{% endfor %}
+<form method="post" action="/gestao/{{e.id}}/entrada">
+<label>Código do ingresso<input required name="code"></label><button>Fazer check-in</button></form>
+<hr><details><summary>Cancelar evento</summary><p>Esta ação é permanente e estorna todas as confirmações.</p>
+<form method="post" action="/gestao/{{e.id}}/cancelar"><button>Confirmar cancelamento</button></form></details>
+{% elif e.state=='cancelled' %}<p>Evento cancelado</p>{% endif %}
