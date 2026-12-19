@@ -1,1 +1,7 @@
-{% extends 'base.html' %}{% block body %}<h1>Agenda</h1>{% endblock %}
+{% extends 'base.html' %}{% block body %}
+<div class="hero"><small>CATRACA &nbsp; / &nbsp; AGENDA CULTURAL</small><h1>O que vem por aí</h1></div>
+<div class="grid">{% for e in events %}<article class="card">
+<strong>{{e.startsAt[8:10]}}/{{e.startsAt[5:7]}}/{{e.startsAt[:4]}} · {{e.startsAt[11:16]}}</strong>
+<h2>{{e.name}}</h2><p>{{e.venue}} · {{e.priceCents|reais}}</p>
+{% include 'buy.html' ignore missing %}</article>
+{% else %}<p>Sem eventos publicados por enquanto.</p>{% endfor %}</div>{% endblock %}

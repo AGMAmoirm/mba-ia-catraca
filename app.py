@@ -99,10 +99,73 @@ def logout():
 
 @app.get('/')
 def home():
-    return view('home.html')
+    return view('home.html', events=published())
+
+
+def published():
+    return g.db.execute("SELECT * FROM agenda WHERE state='published' ORDER BY startsAt").fetchall()
+
+
+@app.template_filter()
+def reais(cents):
+    return f"R$ {cents//100},{cents%100:02d}"
 
 
 @app.get('/gestao')
 def manage():
-    require('org')
-    return view('home.html')
+    return view('manage.html', events=g.db.execute(
+        "SELECT * FROM agenda WHERE owner=? ORDER BY startsAt", (require('org'),)))
+
+
+def owned(id):
+    event = g.db.execute("SELECT * FROM agenda WHERE id=? AND owner=?", (id,require('org'))).fetchone()
+    return event or abort(404)
+
+
+def fields(occupied=0):
+    from datetime import datetime
+    from decimal import Decimal
+    f = request.form
+    name, venue = f['name'].strip(), f['venue'].strip()
+    try:
+        date = datetime.strptime(f['startsAt'], '%Y-%m-%dT%H:%M').isoformat() + '-03:00'
+        capacity = int(f['capacity'])
+        price = f['price'].replace(',', '.')
+        if not re.fullmatch(r'[0-9]{1,10}(\.[0-9]{1,2})?', price):
+            raise ValueError
+        cents = int(Decimal(price)*100)
+    except ValueError:
+        abort(422, 'Revise os campos do evento.')
+    if datetime.fromisoformat(date).timestamp() <= datetime.now().timestamp():
+        abort(422, 'Escolha uma data futura.')
+    if capacity < occupied:
+        abort(422, 'Lotação menor que as vagas ocupadas.')
+    if not name or not venue or cents < 1 or not 1 <= capacity <= 2147483647:
+        abort(422, 'Informe nome, local, preço e lotação positivos.')
+    return name,date,venue,capacity,cents
+
+
+@app.post('/gestao')
+def create():
+    id = secrets.token_hex(12)
+    g.db.execute("INSERT INTO events(id,owner,name,startsAt,venue,capacity,priceCents) VALUES(?,?,?,?,?,?,?)",
+                 (id, require('org'), *fields()))
+    return redirect('/gestao/'+id)
+
+
+@app.route('/gestao/<id>',methods=['GET','POST'])
+def event_page(id):
+    if request.method=='GET':
+        with g.db:
+            g.db.execute("BEGIN")
+            return view('event.html', e=owned(id))
+    with transaction() as run:
+        e = owned(id)
+        if e['state']=='cancelled':
+            abort(409)
+        if request.form.get('action')=='publish':
+            run("UPDATE events SET state='published' WHERE id=?", (id,))
+        else:
+            run("UPDATE events SET name=?,startsAt=?,venue=?,capacity=?,priceCents=? WHERE id=?",
+                (*fields(e['occupied']),id))
+    return redirect(request.path)

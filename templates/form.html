@@ -1,0 +1,7 @@
+<form method="post">
+<label>Nome<input required name="name" value="{{e.name if e}}"></label>
+<label>Início (Brasília)<input required name="startsAt" type="datetime-local" value="{{e.startsAt[:16] if e}}"></label>
+<label>Local<input required name="venue" value="{{e.venue if e}}"></label>
+<label>Lotação<input required name="capacity" type="number" min="1" value="{{e.capacity if e}}"></label>
+<label>Preço (R$)<input required name="price" inputmode="decimal" value="{{(e.priceCents|reais)[3:] if e}}"></label>
+<button>{{'Salvar alterações' if e else 'Criar rascunho'}}</button></form>

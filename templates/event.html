@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% block body %}
+<a href="/gestao">← Meus eventos</a><h1>{{e.name}}</h1>
+<div class="grid"><section class="card">
+{% if e.state=='draft' %}<form method="post"><button name="action" value="publish">Publicar evento</button></form>{% endif %}
+{% include 'panel.html' ignore missing %}</section>
+{% if e.state!='cancelled' %}<section class="card"><h2>Editar evento</h2>{% include 'form.html' %}</section>{% endif %}
+</div>{% endblock %}

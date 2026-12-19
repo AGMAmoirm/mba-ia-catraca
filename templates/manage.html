@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block body %}
+<h1>Meus eventos</h1><div class="grid"><section>
+{% for e in events %}<p class="card"><a href="/gestao/{{e.id}}">{{e.name}} ↗</a> · {{dict(draft='Rascunho',published='Publicado',cancelled='Cancelado')[e.state]}}</p>
+{% else %}Crie o primeiro rascunho para começar.{% endfor %}</section>
+<section class="card"><h2>Novo evento</h2>{% include 'form.html' %}</section></div>{% endblock %}
