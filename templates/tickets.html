@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block body %}<h1>Meus ingressos</h1>
+<p>Atualize a página para consultar o pagamento.</p>
+<div class="grid">{% for t in items %}<article class="card"><strong>{{labels[t.status]}}</strong>
+<h2>{{t.name}}</h2><p>{{t.paid|reais}}</p>Código <code>{{t.code}}</code></article>
+{% else %}Você ainda não comprou ingressos.{% endfor %}</div>{% endblock %}

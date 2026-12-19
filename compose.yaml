@@ -1,5 +1,14 @@
 name: mba-04-08-catraca
 services:
+  gateway:
+    build: .
+    command: python gateway.py
+    volumes: [data:/data]
+    environment:
+      DB: /data/catraca.db
+    depends_on:
+      web:
+        condition: service_healthy
   web:
     build: .
     volumes: [data:/data]

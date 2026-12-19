@@ -1,0 +1,6 @@
+{% if not e.availableSeats %}<strong>Ingressos esgotados</strong>
+{% elif not g.user %}<a href="/entrar">Entrar para comprar ↗</a>
+{% elif g.user.role=='buyer' %}
+<form method="post" action="/comprar/{{e.id}}">
+<label>Cartão de teste · 16 dígitos<input name="cardNumber" placeholder="4000000000000001" autocomplete="off" inputmode="numeric" pattern="[0-9]{16}" required></label>
+<button>Comprar ingresso</button></form>{% endif %}

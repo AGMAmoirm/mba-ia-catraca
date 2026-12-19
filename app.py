@@ -169,3 +169,46 @@ def event_page(id):
             run("UPDATE events SET name=?,startsAt=?,venue=?,capacity=?,priceCents=? WHERE id=?",
                 (*fields(e['occupied']),id))
     return redirect(request.path)
+
+def valid_card(card):
+    return isinstance(card, str) and re.fullmatch('[0-9]{16}', card)
+
+
+def reserve(id, email, card, account=None):
+    import time
+    if not valid_card(card):
+        return None, 'invalid_request'
+    with transaction() as run:
+        e = run("SELECT * FROM agenda WHERE id=? AND state='published'", (id,)).fetchone()
+        if not e:
+            return None, 'event_not_available'
+        if not e['availableSeats']:
+            return None, 'sold_out'
+        suffix = card[-4:]
+        due = time.time() + (32 if suffix in ('0003','0004') else 3)
+        decision = 'confirmed' if suffix in ('0001','0003') else 'declined'
+        ticket = dict(ticketId=secrets.token_hex(12),code=secrets.token_hex(6).upper(),status='pending')
+        run("""INSERT INTO tickets(id,eventId,buyer,account,code,paid,due,decision)
+               VALUES (?,?,?,?,?,?,?,?)""",
+            (ticket['ticketId'],id,email,account,ticket['code'],e['priceCents'],due,decision))
+        return ticket, None
+
+
+@app.post('/comprar/<id>')
+def purchase(id):
+    email = require('buyer')
+    _, error = reserve(id,email,request.form.get('cardNumber'),email)
+    if error:
+        message, status = {'invalid_request':('Use 16 dígitos.',422),
+                           'sold_out':('Ingressos esgotados',409),
+                           'event_not_available':('Evento indisponível',404)}[error]
+        return view('home.html',events=published(),error=message), status
+    return redirect('/ingressos')
+
+
+@app.get('/ingressos')
+def tickets():
+    items = g.db.execute("""SELECT t.*, e.name FROM tickets t JOIN events e ON e.id=t.eventId
+                            WHERE account=? ORDER BY t.rowid DESC""",(require('buyer'),))
+    return view('tickets.html', items=items, labels=dict(pending='pendente',confirmed='confirmado',
+                declined='recusado',cancelled='cancelado',refunded='estornado'))

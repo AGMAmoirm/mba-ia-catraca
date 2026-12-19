@@ -47,3 +47,25 @@ class Tests(unittest.TestCase):
             self.assertNotIn(b'Festival',other.get('/gestao').data)
             self.assertIn(other.get(self.url).status_code,[403,404])
             self.assertIn(other.post(self.url,data=self.data).status_code,[403,404])
+
+    def test_F3(self):
+        from gateway import settle
+        from app import connect
+        id = self.event(n=1)
+        c = app.test_client()
+        login(c,'p')
+        def buy(card):
+            return c.post('/comprar/'+id,data=dict(cardNumber=card),follow_redirects=True)
+        self.assertEqual(buy('123').status_code,422)
+        self.assertIn(b'pendente',buy('4000000000000002').data)
+        self.assertIn(b'Ingressos esgotados',buy('4000000000000001').data)
+        db = connect()
+        settle(db,10**10)
+        self.assertIn(b'recusado',c.get('/ingressos').data)
+        self.assertIn(b'pendente',buy('4000000000000001').data)
+        settle(db,10**10)
+        self.assertIn(b'confirmado',c.get('/ingressos').data)
+        self.assertEqual(self.c.post(self.url,data=self.data|dict(capacity=2)).status_code,302)
+        buy('4000000000000003')
+        self.assertEqual(self.c.post(self.url,data=self.data|dict(capacity=1)).status_code,422)
+        db.close()
