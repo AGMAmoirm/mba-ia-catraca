@@ -1,27 +1,27 @@
 [
   {
     "id": "F1",
-    "status": "planejada",
-    "relatorio": null
+    "status": "concluída",
+    "relatorio": "docs/F1/avaliacao-01.md"
   },
   {
     "id": "F2",
-    "status": "planejada",
-    "relatorio": null
+    "status": "concluída",
+    "relatorio": "docs/F2/avaliacao-01.md"
   },
   {
     "id": "F3",
-    "status": "planejada",
-    "relatorio": null
+    "status": "concluída",
+    "relatorio": "docs/F3/avaliacao-01.md"
   },
   {
     "id": "F4",
-    "status": "planejada",
-    "relatorio": null
+    "status": "concluída",
+    "relatorio": "docs/F4/avaliacao-01.md"
   },
   {
     "id": "F5",
-    "status": "planejada",
-    "relatorio": null
+    "status": "concluída",
+    "relatorio": "docs/F5/avaliacao-01.md"
   }
 ]
