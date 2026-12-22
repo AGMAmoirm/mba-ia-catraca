@@ -14,6 +14,7 @@ services:
     volumes: [data:/data]
     environment:
       DB: /data/catraca.db
+      PARTNER_API_KEY: ${PARTNER_API_KEY:-parceiro-local-08}
     ports: ["127.0.0.1:${PORT:-8408}:8000"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
@@ -21,8 +22,5 @@ services:
       retries: 20
 volumes:
   data:
-networks:
-  default:
-    ipam:
-      config:
-        - subnet: ${SUBNET:-10.208.48.0/24}
+# Sem sub-rede fixa: o Docker escolhe uma faixa livre. Para fixar uma faixa
+# (ex.: conflito com VPN), defina SUBNET e o run.mjs inclui compose.subnet.yaml.

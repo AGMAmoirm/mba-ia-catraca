@@ -2,11 +2,15 @@ import os
 import re
 import secrets
 import sqlite3
+import time
 from contextlib import contextmanager
-from flask import Flask, abort, g, redirect, render_template as view, request, session
+from flask import Blueprint, Flask, abort, g, jsonify, redirect, render_template as view, request, session
 from werkzeug.security import check_password_hash, generate_password_hash
+from gateway import simulate
 
 app = Flask(__name__)
+# Chave documentada no README; pode ser trocada sem mudar código (compose repassa PARTNER_API_KEY).
+PARTNER_API_KEY = os.environ.get('PARTNER_API_KEY') or 'parceiro-local-08'
 app.config.update(SESSION_COOKIE_SAMESITE="Lax")
 
 
@@ -215,7 +219,6 @@ def valid_card(card):
 
 
 def reserve(id, email, card, account=None):
-    import time
     if not valid_card(card):
         return None, 'invalid_request'
     with transaction() as run:
@@ -224,9 +227,8 @@ def reserve(id, email, card, account=None):
             return None, 'event_not_available'
         if not e['availableSeats']:
             return None, 'sold_out'
-        suffix = card[-4:]
-        due = time.time() + (32 if suffix in ('0003','0004') else 3)
-        decision = 'confirmed' if suffix in ('0001','0003') else 'declined'
+        delay, decision = simulate(card)
+        due = time.time() + delay
         ticket = dict(ticketId=secrets.token_hex(12),code=secrets.token_hex(6).upper(),status='pending')
         run("""INSERT INTO tickets(id,eventId,buyer,account,code,paid,due,decision)
                VALUES (?,?,?,?,?,?,?,?)""",
@@ -253,14 +255,12 @@ def tickets():
     return view('tickets.html', items=items, labels=dict(pending='pendente',confirmed='confirmado',
                 declined='recusado',cancelled='cancelado',refunded='estornado'))
 
-from flask import Blueprint, jsonify
-
 partner = Blueprint('partner', __name__, url_prefix='/api/partner')
 
 
 @partner.before_request
 def authorize():
-    if request.headers.get('X-Api-Key') != 'parceiro-local-08':
+    if not secrets.compare_digest(request.headers.get('X-Api-Key', '').encode(), PARTNER_API_KEY.encode()):
         return {'error':'unauthorized'}, 401
 
 
@@ -272,7 +272,8 @@ def catalog():
 
 @partner.post('/events/<id>/purchases')
 def external_sale(id):
-    data = request.get_json(silent=True)
+    # force=True: o corpo é lido como JSON mesmo sem Content-Type (ex.: curl -d sem -H).
+    data = request.get_json(force=True, silent=True)
     if not isinstance(data,dict) or not valid_email(data.get('buyerEmail')):
         return {'error':'invalid_request'},422
     ticket, error = reserve(id,data['buyerEmail'],data.get('cardNumber'))

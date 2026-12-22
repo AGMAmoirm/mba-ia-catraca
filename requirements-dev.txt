@@ -1,0 +1,2 @@
+# Ferramentas do gate (node run.mjs gates).
+ruff==0.17.8

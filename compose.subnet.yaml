@@ -1,0 +1,6 @@
+# Override opcional, aplicado pelo run.mjs só quando SUBNET estiver definida.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${SUBNET:?defina SUBNET, ex. 10.208.48.0/24}

@@ -1,0 +1,7 @@
+# Lint do gate (node run.mjs gates). Regras clássicas do Pyflakes/pycodestyle
+# (E4, E7, E9, F) mais flake8-bugbear (B): pegam import não usado, nome
+# indefinido, variável sombreada e armadilhas comuns sem impor estilo.
+target-version = "py312"
+
+[lint]
+select = ["E4", "E7", "E9", "F", "B"]
